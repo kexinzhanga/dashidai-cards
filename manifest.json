@@ -1,6 +1,6 @@
 {
   "name": "大时代 · 角色档案",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifest_version": 1,
   "description": "从 Google 角色卡读取生命、AC 和施法资源。查阅分页，保存、恢复和备份棋子装备与个人技能。",
   "icon": "https://kexinzhanga.github.io/dashidai-cards/icon.svg",
