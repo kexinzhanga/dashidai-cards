@@ -1,0 +1,56 @@
+/**
+ * 大时代角色档案 · 可选写回
+ * 仅查看与导入不需要此步骤。请只在你自己拥有的角色卡副本上使用。
+ * 1. 打开自己的 Google 表格，在「扩展程序 → Apps Script」中新建脚本文件，粘贴本文全部内容。
+ *    若项目已有 doPost 函数，请勿覆盖。先复制一份独立角色卡或请脚本维护者处理。
+ * 2. 运行 prepareCard，授权后复制弹窗里的密钥。再次运行会使旧密钥失效。
+ * 3. 选择「部署 → 新部署 → Web 应用」，以自己执行，访问者选择任何人。
+ *    这样任何人都能向网址发请求。只有持有密钥才可更新下列限定格子，请勿分享密钥。
+ *    若账号不允许部署，保持只读即可。无需开放表格编辑权限。
+ * 4. 把自己的 /exec 网址和密钥输入插件的「可选写回」。两项均不进入备份。
+ * 5. 停用时在「管理部署」归档该部署。可在角色卡内再次运行 prepareCard 更换密钥。
+ * 只接受手填的当前生命、临时生命和剩余资源。校验表格、原值、公式和上限。
+ */
+function prepareCard(){
+ const doc=SpreadsheetApp.getActiveSpreadsheet()
+ if(!doc||!doc.getSheetByName('通用'))throw Error('请在大时代角色卡副本的绑定脚本里运行')
+ const key=Utilities.getUuid()+Utilities.getUuid()
+ PropertiesService.getUserProperties().setProperties({cardId:doc.getId(),cardSecret:key})
+ SpreadsheetApp.getUi().alert('仅复制到你自己的角色档案插件，请勿分享。\n'+key)
+}
+function doPost(e){
+ const json=v=>ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON)
+ const deny=()=>json({ok:false,error:'授权不匹配，或请求已过期'})
+ let lock
+ try{
+  const raw=e.postData.contents
+  if(raw.length>5000)return deny()
+  const a=JSON.parse(raw),config=PropertiesService.getUserProperties().getProperties()
+  if(!config.cardSecret||a.secret!==config.cardSecret||!config.cardId||a.id!==config.cardId||!Array.isArray(a.changes)||!a.changes.length||a.changes.length>14)return deny()
+  lock=LockService.getScriptLock()
+  if(!lock.tryLock(5000))return json({ok:false,error:'表格繁忙，请重新读取'})
+  const doc=SpreadsheetApp.openById(config.cardId)
+  const allowed={'通用':{F16:'G16',H16:null},'代行者':{B4:'D4'},'气修':{B4:'D4',B5:'D5'},'武修':{B4:'D4',B5:'D5',B6:'D6'},'灵修':{B4:'D4',B5:'D5',B8:'D8'},'进化者':{D10:'F10'},'以太感染':{J6:'K6',J7:'K7',J8:'K8'}}
+  const unique=new Set(),updates=[]
+  for(const c of a.changes){
+   if(typeof c.page!=='string'||typeof c.cell!=='string'||!Object.prototype.hasOwnProperty.call(allowed,c.page)||!Object.prototype.hasOwnProperty.call(allowed[c.page],c.cell)||!Number.isInteger(c.value)||!Number.isInteger(c.was)||c.value<0||c.value>99999)return deny()
+   const key=c.page+'!'+c.cell
+   if(unique.has(key))return deny()
+   unique.add(key)
+   const page=doc.getSheetByName(c.page)
+   if(!page)return deny()
+   const range=page.getRange(c.cell),cap=allowed[c.page][c.cell]
+   if(range.getFormula()||range.getValue()!==c.was)return json({ok:false,error:'表格已变化或含公式，请重新读取'})
+   if(cap){
+    const max=page.getRange(cap).getValue()
+    if(!Number.isInteger(max)||max<=0||c.value>max)return json({ok:false,error:'数值超过表格上限，请先核对'})
+   }
+   updates.push({range,value:c.value})
+  }
+  for(const u of updates)u.range.setValue(u.value)
+  SpreadsheetApp.flush()
+  if(updates.some(u=>u.range.getValue()!==u.value))return json({ok:false,error:'部分数值未能确认，请重新读取'})
+  return json({ok:true,count:updates.length})
+ }catch(err){return json({ok:false,error:'未能确认写入，请先重新读取核对'})}
+ finally{if(lock&&lock.hasLock())lock.releaseLock()}
+}
