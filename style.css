@@ -134,4 +134,26 @@ dialog::backdrop{background:#080604b8}dialog h2{margin-top:0}dialog .row{margin-
 #diff label.entry{padding-block:5px}
 #notice{bottom:auto;top:5px;line-height:1.5;font-size:13px}
 .liveRow button:hover{border-color:var(--highlight)}
+#sheetName,.detailLine,.vitalsLine{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#sheetName span,.vitalsLine{font-size:12px;color:#ccb180}
+.vitalsLine{padding-bottom:5px;border-bottom:1px solid var(--seam);margin-bottom:8px}
+#schools{margin-bottom:12px;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+#schools button{font:14px/1.4 var(--title);padding:9px;text-align:left;overflow-wrap:anywhere}
+#schools small{display:block;color:#d1bea1;font:12px/1.6 system-ui}
+#schools button.paused{color:var(--low)}
+#diff h2{margin:12px 0 4px;font-size:15px}
+#diff .entry{font-size:13px;gap:5px;line-height:1.65}
+#diff .entry input{margin:0 5px 0 0}
+#diff .entry strong{font-weight:500;color:#f6dfaf;text-align:right;max-width:36%}
+#diff .entry i{font-style:normal;color:#938267}
+#diff .entry small{max-width:25%}
+#diff .entry span{white-space:normal}
+.detailLine{color:#d6c4a7;font-size:12px;padding:5px 2px 5px 26px;overflow-wrap:anywhere}
+.detailLine small{flex:0 0 34%}.detailLine span{text-align:right}
+.warn{color:#ffb58b}
+.gauge.poolBar{height:3px;margin:4px 1px 9px}
+.poolBar i{opacity:.75}
+#schools>small{margin:0 1px}
+.liveRow strong{font-size:18px}
+#remember{scroll-margin-top:12px}
 

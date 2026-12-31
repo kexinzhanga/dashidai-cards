@@ -26,11 +26,11 @@ function doPost(e){
   const raw=e.postData.contents
   if(raw.length>5000)return deny()
   const a=JSON.parse(raw),config=PropertiesService.getUserProperties().getProperties()
-  if(!config.cardSecret||a.secret!==config.cardSecret||!config.cardId||a.id!==config.cardId||!Array.isArray(a.changes)||!a.changes.length||a.changes.length>14)return deny()
+  if(!config.cardSecret||a.secret!==config.cardSecret||!config.cardId||a.id!==config.cardId||!Array.isArray(a.changes)||!a.changes.length||a.changes.length>34)return deny()
   lock=LockService.getScriptLock()
   if(!lock.tryLock(5000))return json({ok:false,error:'表格繁忙，请重新读取'})
   const doc=SpreadsheetApp.openById(config.cardId)
-  const allowed={'通用':{F16:'G16',H16:null},'代行者':{B4:'D4'},'气修':{B4:'D4',B5:'D5'},'武修':{B4:'D4',B5:'D5',B6:'D6'},'灵修':{B4:'D4',B5:'D5',B8:'D8'},'进化者':{D10:'F10'},'以太感染':{J6:'K6',J7:'K7',J8:'K8'}}
+  const allowed={'通用':{F16:'G16',H16:null},'代行者':{B4:'D4'},'气修':{B4:'D4',B5:'D5'},'武修':{B4:'D4',B5:'D5',B6:'D6'},'灵修':{B4:'D4',B5:'D5',B8:'D8'},'进化者':{D10:'F10'},'以太感染':{J6:'K6',J7:'K7',J8:'K8'},'赐福道途':{C20:'E20',C21:'E21',C22:'E22'}}
   const unique=new Set(),updates=[]
   for(const c of a.changes){
    if(typeof c.page!=='string'||typeof c.cell!=='string'||!Object.prototype.hasOwnProperty.call(allowed,c.page)||!Object.prototype.hasOwnProperty.call(allowed[c.page],c.cell)||!Number.isInteger(c.value)||!Number.isInteger(c.was)||c.value<0||c.value>99999)return deny()
@@ -39,6 +39,21 @@ function doPost(e){
    unique.add(key)
    const page=doc.getSheetByName(c.page)
    if(!page)return deny()
+   const at=k=>page.getRange(k).getValue()
+   if(c.page!=='通用'){
+    const common=doc.getSheetByName('通用')
+    if(!common)return deny()
+    const set=['以太感染','代行者','气修','武修','灵修','进化者','效果详查','自定义','修持法','赐福道途']
+    if(String(common.getRange('B70').getValue()).includes('显示分页')){
+     const row=71+set.indexOf(c.page)
+     if(common.getRange('B'+row).getValue()!==true||common.getRange('C'+row).getValue()!==c.page)return deny()
+     if(c.page==='代行者'&&(!c.guard||at('C1')!==c.guard.branch||!at('Z1')))return deny()
+     if(c.page==='以太感染'&&(!c.guard||at('F1')!==c.guard.branch||at('H'+c.cell.slice(1))!==c.guard.label||at('J9')!==c.guard.route||common.getRange('C2').getValue()!==c.page))return deny()
+     if(['气修','武修','灵修'].includes(c.page)&&!at('Z1'))return deny()
+     if(c.page==='进化者'&&at('B3')!==true)return deny()
+    }
+    if(c.page==='赐福道途'&&(at('B3')!==true||at('F'+c.cell.slice(1))!=='独立施法'))return deny()
+   }
    const range=page.getRange(c.cell),cap=allowed[c.page][c.cell]
    if(range.getFormula()||range.getValue()!==c.was)return json({ok:false,error:'表格已变化或含公式，请重新读取'})
    if(cap){

@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>大时代 · 角色档案</title><link rel="stylesheet" href="style.css?v=011"><body>
+<title>大时代 · 角色档案</title><link rel="stylesheet" href="style.css?v=020"><body>
 <header><img src="icon.svg" alt=""><h1>角色档案</h1><small id="status">连接房间</small></header>
 <div id="target"><select id="token" aria-label="选择棋子"><option>请在战图选择角色</option></select><button data-op="refresh" title="重新连接插件">同步</button></div>
 <nav><button data-tab="0" aria-selected="true">战斗</button><button data-tab="1">查阅</button><button data-tab="2">我的档案</button></nav>
@@ -11,11 +11,11 @@
 <div id="remember"></div>
 <div id="origin" hidden>
 <div id="sheetName"></div>
-<details id="classes"><summary>职业与施法资源</summary><div id="schools"></div></details>
+<details id="sheetReview" open><summary id="summary">已勾选分页</summary><div id="schools"></div>
 <div id="diff"></div>
-<button id="apply" class="gold wide" data-op="apply">应用到棋子</button>
+<button id="apply" class="gold wide" data-op="apply">应用到棋子</button></details>
 <details id="writer"><summary>可选写回</summary>
-<p>只写当前生命、临时生命和已匹配的剩余资源。不会修改上限或 AC 公式。</p>
+<p>只写生命、临时生命和已启用的有上限职业点数及独立赐福。请使用本版接收脚本，写回前会列出全部变更。</p>
 <a href="writeback.txt" target="_blank" rel="noopener">表格主人首次配置</a>
 <label>自己的 Apps Script 部署网址<input id="endpoint" type="url" autocomplete="off"></label>
 <label>写回密钥<input id="secret" autocomplete="off" type="password"></label>
@@ -34,4 +34,4 @@
 </section>
 </main><div id="notice" hidden role="status"></div>
 <dialog><h2 id="heading"></h2><div id="message"></div><div class="row"><button id="cancel">取消</button><button class="gold" id="ok">确认</button></div></dialog>
-<script src="panel.js?v=011"></script></body></html>
+<script src="panel.js?v=020"></script></body></html>
