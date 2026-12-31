@@ -156,4 +156,29 @@ dialog::backdrop{background:#080604b8}dialog h2{margin-top:0}dialog .row{margin-
 #schools>small{margin:0 1px}
 .liveRow strong{font-size:18px}
 #remember{scroll-margin-top:12px}
+nav button{white-space:nowrap;padding-inline:3px}
+#apply{word-break:break-word}
+.ruleTop{display:flex;align-items:center;gap:14px}
+.ruleTop h2{margin:0;flex:1}
+#ruleSource,.ruleText a{font-size:12px;text-decoration:underline;text-underline-offset:4px}
+#ruleFind{margin-block:12px}
+#ruleFind label{margin:0 0 5px}
+#ruleFind button{height:36px;min-width:70px}
+.ruleTools{margin-top:10px}
+#ruleStatus{color:#c4b59b;font-size:12px;margin-bottom:10px}
+#ruleList{user-select:none;-webkit-user-select:none;overflow-wrap:anywhere}
+#ruleList details{margin:7px 0;padding:0 11px;border:1px solid var(--seam);background:var(--slab)}
+#ruleList summary{padding:12px 0;letter-spacing:.4px;line-height:1.6}
+#ruleList summary small{float:right;margin:2px 0 0 5px;font:12px/1.6 system-ui;color:#cbb790}
+#ruleList summary b{font-size:15px}
+#ruleList [open]{border-color:#907049;background:var(--well)}
+#ruleList .ruleText{padding:0 0 13px}
+#ruleList .ruleText p{white-space:pre-line;font:14px/1.8 system-ui;color:var(--vellum);margin:0 0 11px}
+#ruleList .ruleText p.ruleSub{font:600 14px/1.6 var(--title);margin:12px 0 4px;color:var(--highlight)}
+.ruleFact{display:grid;grid-template-columns:5em 1fr;gap:5px;border-bottom:1px solid var(--seam);padding:5px 0}
+.ruleFact small{color:#ceb184}
+#ruleList .ruleFact+p{margin-top:12px}
+#ruleList .ruleText a{display:block;text-align:right;margin-top:10px}
+#sendCard{margin-top:12px}
+#writer{scroll-margin:6px}
 

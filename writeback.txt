@@ -7,9 +7,10 @@
  * 3. 选择「部署 → 新部署 → Web 应用」，以自己执行，访问者选择任何人。
  *    这样任何人都能向网址发请求。只有持有密钥才可更新下列限定格子，请勿分享密钥。
  *    若账号不允许部署，保持只读即可。无需开放表格编辑权限。
- * 4. 把自己的 /exec 网址和密钥输入插件的「可选写回」。两项均不进入备份。
+ * 4. 把自己的 /exec 网址和密钥输入「同步到我的卡」的写回设置。两项均不进入备份。
  * 5. 停用时在「管理部署」归档该部署。可在角色卡内再次运行 prepareCard 更换密钥。
- * 只接受手填的当前生命、临时生命和剩余资源。校验表格、原值、公式和上限。
+ * 已配置旧版时，只替换本插件脚本并把当前部署更新到新版本。
+ * 只更新手填生命、资源、濒死失败及短休记录。短休公式保持原样。
  */
 function prepareCard(){
  const doc=SpreadsheetApp.getActiveSpreadsheet()
@@ -26,12 +27,12 @@ function doPost(e){
   const raw=e.postData.contents
   if(raw.length>5000)return deny()
   const a=JSON.parse(raw),config=PropertiesService.getUserProperties().getProperties()
-  if(!config.cardSecret||a.secret!==config.cardSecret||!config.cardId||a.id!==config.cardId||!Array.isArray(a.changes)||!a.changes.length||a.changes.length>34)return deny()
+  if(!config.cardSecret||a.secret!==config.cardSecret||!config.cardId||a.id!==config.cardId||!Array.isArray(a.changes)||!a.changes.length||a.changes.length>35)return deny()
   lock=LockService.getScriptLock()
   if(!lock.tryLock(5000))return json({ok:false,error:'表格繁忙，请重新读取'})
   const doc=SpreadsheetApp.openById(config.cardId)
-  const allowed={'通用':{F16:'G16',H16:null},'代行者':{B4:'D4'},'气修':{B4:'D4',B5:'D5'},'武修':{B4:'D4',B5:'D5',B6:'D6'},'灵修':{B4:'D4',B5:'D5',B8:'D8'},'进化者':{D10:'F10'},'以太感染':{J6:'K6',J7:'K7',J8:'K8'},'赐福道途':{C20:'E20',C21:'E21',C22:'E22'}}
-  const unique=new Set(),updates=[]
+  const allowed={'通用':{F16:'G16',H16:null,G13:'H12',I13:'G11',M15:'N15',D23:'D94'},'代行者':{B4:'D4'},'气修':{B4:'D4',B5:'D5'},'武修':{B4:'D4',B5:'D5',B6:'D6'},'灵修':{B4:'D4',B5:'D5',B8:'D8'},'进化者':{D10:'F10'},'以太感染':{J6:'K6',J7:'K7',J8:'K8'},'赐福道途':{C20:'E20',C21:'E21',C22:'E22'}}
+  const unique=new Set(),updates=[],verify=[]
   for(const c of a.changes){
    if(typeof c.page!=='string'||typeof c.cell!=='string'||!Object.prototype.hasOwnProperty.call(allowed,c.page)||!Object.prototype.hasOwnProperty.call(allowed[c.page],c.cell)||!Number.isInteger(c.value)||!Number.isInteger(c.was)||c.value<0||c.value>99999)return deny()
    const key=c.page+'!'+c.cell
@@ -55,17 +56,37 @@ function doPost(e){
     if(c.page==='赐福道途'&&(at('B3')!==true||at('F'+c.cell.slice(1))!=='独立施法'))return deny()
    }
    const range=page.getRange(c.cell),cap=allowed[c.page][c.cell]
-   if(range.getFormula()||range.getValue()!==c.was)return json({ok:false,error:'表格已变化或含公式，请重新读取'})
+   const formula=range.getFormula(),rest=!!formula&&c.page==='通用'&&c.cell==='D23'
+   if((formula&&!rest)||range.getValue()!==c.was)return json({ok:false,error:'表格已变化或含公式，请重新读取'})
+   let max
    if(cap){
-    const max=page.getRange(cap).getValue()
-    if(!Number.isInteger(max)||max<=0||c.value>max)return json({ok:false,error:'数值超过表格上限，请先核对'})
+    max=page.getRange(cap).getValue()
+    if(c.page==='通用'&&c.cell==='G13'){
+     if(!c.guard||c.guard.modifier!==max||typeof max!=='number')return deny()
+     max=Math.floor(Math.abs(max))
+    }
+    if(!Number.isFinite(max)||max<=0||c.value>max)return json({ok:false,error:'数值超过表格上限，请先核对'})
    }
-   updates.push({range,value:c.value})
+   if(rest){
+    const normalized=formula.replace(/[\s$]/g,'').toUpperCase()
+    if(!normalized.includes('COUNTIF(B22:D22,TRUE)')||!normalized.includes('N(G94)')||!Number.isInteger(max))return deny()
+    const checks=['B22','C22','D22'].map(k=>page.getRange(k))
+    const more=page.getRange('G94'),extra=more.getValue()
+    if(more.getFormula()||checks.some(r=>r.getFormula()||typeof r.getValue()!=='boolean')||!(extra===''||Number.isInteger(extra)&&extra>=0))return deny()
+    const spent=max-c.value,used=checks.filter(r=>r.getValue()).length
+    if(Math.max(0,max-used-(extra||0))!==c.was)return deny()
+    const diff=Math.min(3,spent)-used
+    const change=checks.filter(r=>r.getValue()===(diff<0))
+    if(diff<0)change.reverse()
+    for(const r of change.slice(0,Math.abs(diff)))updates.push({range:r,value:diff>0})
+    if((extra||0)!==Math.max(0,spent-3))updates.push({range:more,value:Math.max(0,spent-3)})
+   }else updates.push({range,value:c.value})
+   verify.push({range,value:c.value})
   }
   for(const u of updates)u.range.setValue(u.value)
   SpreadsheetApp.flush()
-  if(updates.some(u=>u.range.getValue()!==u.value))return json({ok:false,error:'部分数值未能确认，请重新读取'})
-  return json({ok:true,count:updates.length})
+  if(verify.some(u=>u.range.getValue()!==u.value))return json({ok:false,error:'部分数值未能确认，请重新读取'})
+  return json({ok:true,count:verify.length})
  }catch(err){return json({ok:false,error:'未能确认写入，请先重新读取核对'})}
  finally{if(lock&&lock.hasLock())lock.releaseLock()}
 }
