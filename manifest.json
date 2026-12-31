@@ -1,6 +1,6 @@
 {
   "name": "大时代 · 角色档案",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "manifest_version": 1,
   "description": "从大时代规则书只读查询技能。读取角色卡勾选分页、生命、AC、幸运或厄运点及施法资源，保存装备和个人技能档案。",
   "icon": "https://kexinzhanga.github.io/dashidai-cards/icon.svg",
